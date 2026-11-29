@@ -2,10 +2,6 @@ project:
   name: trust
 
 steps:
-  build:
-    help: build the project
-    cmd: echo "run the build"
-
   clean:
     help: cleans out all generated items
     cmds:
@@ -32,6 +28,11 @@ steps:
       - echo -en "const globalPemCerts string = \`\n\n" >> globalchain.go
       - docker run centos /bin/bash -c 'cat /etc/ssl/certs/ca-bundle.crt' >> globalchain.go
       - echo "\`" >> globalchain.go
+
+  test:
+    help: run unit tests
+    steps:
+      - unit_test
 
   unit_test:
     help: run unit tests
