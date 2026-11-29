@@ -4,45 +4,67 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/franela/goblin"
-	. "github.com/onsi/gomega"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCACerts(t *testing.T) {
-	g := goblin.Goblin(t)
-	RegisterFailHandler(func(m string, _ ...int) { g.Fail(m) })
+	t.Parallel()
 
-	g.Describe("Get Cert Pool", func() {
-		g.It("should append added cert files into the pool", func() {
-			pool := New()
+	certFile := "testCA.pem"
+	pool := New()
+	pool.AddCAFile(certFile)
 
-			f := "./testCA.pem"
-			pool.AddCAFile(f)
+	certs, err := pool.CACerts()
+	require.NoError(t, err)
+	require.NotNil(t, certs)
 
-			p, err := pool.CACerts()
-			Expect(err).To(BeNil())
+	certPEM, err := os.ReadFile(certFile)
+	require.NoError(t, err)
 
-			certPEM, err := os.ReadFile(f)
-			Expect(err).To(BeNil())
+	block, remaining := pem.Decode(certPEM)
+	require.NotNil(t, block)
+	assert.Empty(t, remaining)
 
-			block, remaining := pem.Decode(certPEM)
-			Expect(block).NotTo(BeNil())
-			Expect(remaining).To(BeEmpty())
+	cert, err := x509.ParseCertificate(block.Bytes)
+	require.NoError(t, err)
 
-			cert, err := x509.ParseCertificate(block.Bytes)
-			Expect(err).To(BeNil())
+	opts := x509.VerifyOptions{
+		Roots:       certs,
+		CurrentTime: cert.NotBefore.Add(time.Second),
+		KeyUsages:   []x509.ExtKeyUsage{x509.ExtKeyUsageAny},
+	}
+	chains, err := cert.Verify(opts)
+	require.NoError(t, err)
+	assert.NotEmpty(t, chains)
+}
 
-			opts := x509.VerifyOptions{
-				Roots:       p,
-				CurrentTime: cert.NotBefore.Add(time.Second),
-				KeyUsages:   []x509.ExtKeyUsage{x509.ExtKeyUsageAny},
-			}
-			chains, err := cert.Verify(opts)
-			Expect(err).To(BeNil())
-			Expect(chains).NotTo(BeEmpty())
-		})
-	})
+func TestCACertsMissingFile(t *testing.T) {
+	t.Parallel()
+
+	pool := New()
+	pool.AddCAFile(filepath.Join(t.TempDir(), "missing.pem"))
+
+	certs, err := pool.CACerts()
+	assert.ErrorContains(t, err, "failed to read cert file")
+	assert.Nil(t, certs)
+}
+
+func TestCACertsInvalidPEM(t *testing.T) {
+	t.Parallel()
+
+	certFile := filepath.Join(t.TempDir(), "invalid.pem")
+	err := os.WriteFile(certFile, []byte("not a certificate"), 0600)
+	require.NoError(t, err)
+
+	pool := New()
+	pool.AddCAFile(certFile)
+
+	certs, err := pool.CACerts()
+	assert.ErrorContains(t, err, "failed to append cert file")
+	assert.Nil(t, certs)
 }
