@@ -8,7 +8,7 @@ It combines a bundled Mozilla CA certificate bundle with PEM files supplied by c
 <TechStack>
 - Go: latest (the repository requires Go 1.26 in `go.mod`, while CI tracks the latest stable Go release)
 - Standard library `crypto/x509`, `crypto/tls`, and `net/http`
-- Test dependencies: Goblin and Gomega
+- Test dependency: Testify
 - Vendored dependencies managed through `go mod vendor`
 - GitHub Actions and Forge for automation
 - SemVer releases apply; the module remains pre-1.0 and unstable
