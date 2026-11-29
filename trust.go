@@ -3,7 +3,7 @@ package trust
 import (
 	"crypto/x509"
 	"fmt"
-	"io/ioutil"
+	"os"
 )
 
 // Pool is a representation of a CA Cert Pool that can have multiple items
@@ -59,7 +59,7 @@ func (p *Pool) appendDefaultCerts() error {
 
 func (p *Pool) appendFileCerts() error {
 	for _, file := range p.files {
-		b, err := ioutil.ReadFile(file)
+		b, err := os.ReadFile(file)
 		if err != nil {
 			return fmt.Errorf("failed to read cert file: %v", err.Error())
 		}

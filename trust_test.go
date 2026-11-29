@@ -1,8 +1,11 @@
 package trust
 
 import (
-	"strings"
+	"crypto/x509"
+	"encoding/pem"
+	"os"
 	"testing"
+	"time"
 
 	"github.com/franela/goblin"
 	. "github.com/onsi/gomega"
@@ -22,14 +25,24 @@ func TestCACerts(t *testing.T) {
 			p, err := pool.CACerts()
 			Expect(err).To(BeNil())
 
-			additionalFound := false
-			for _, s := range p.Subjects() {
-				if strings.Contains(string(s), "Gomicro") {
-					additionalFound = true
-					break
-				}
+			certPEM, err := os.ReadFile(f)
+			Expect(err).To(BeNil())
+
+			block, remaining := pem.Decode(certPEM)
+			Expect(block).NotTo(BeNil())
+			Expect(remaining).To(BeEmpty())
+
+			cert, err := x509.ParseCertificate(block.Bytes)
+			Expect(err).To(BeNil())
+
+			opts := x509.VerifyOptions{
+				Roots:       p,
+				CurrentTime: cert.NotBefore.Add(time.Second),
+				KeyUsages:   []x509.ExtKeyUsage{x509.ExtKeyUsageAny},
 			}
-			Expect(additionalFound).To(BeTrue())
+			chains, err := cert.Verify(opts)
+			Expect(err).To(BeNil())
+			Expect(chains).NotTo(BeEmpty())
 		})
 	})
 }

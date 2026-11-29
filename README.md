@@ -1,17 +1,19 @@
 # Trust
-[![GitHub Workflow Status (branch)](https://img.shields.io/github/workflow/status/gomicro/trust/Build/master)](https://github.com/gomicro/trust/actions?query=workflow%3ABuild)
-[![Go Reportcard](https://goreportcard.com/badge/github.com/gomicro/trust)](https://goreportcard.com/report/github.com/gomicro/trust)
-[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?logo=go&logoColor=white)](https://pkg.go.dev/github.com/gomicro/trust)
-[![License](https://img.shields.io/github/license/gomicro/trust.svg)](https://github.com/gomicro/trust/blob/master/LICENSE.md)
-[![Release](https://img.shields.io/github/release/gomicro/trust.svg)](https://github.com/gomicro/trust/releases/latest)
 
-Trust is an in memory CA Pool for use in scratch containers.
+[![Build](https://github.com/gomicro/trust/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/gomicro/trust/actions/workflows/build.yml?query=branch%3Amain)
+[![Go Reference](https://pkg.go.dev/badge/github.com/gomicro/trust.svg)](https://pkg.go.dev/github.com/gomicro/trust)
+[![Release](https://img.shields.io/github/v/release/gomicro/trust)](https://github.com/gomicro/trust/releases/latest)
+[![License](https://img.shields.io/github/license/gomicro/trust)](LICENSE.md)
 
-## Versioning
+Trust provides an in-memory CA certificate pool for Go applications running in
+scratch containers.
 
-The project will be versioned in accordance with [Semver 2.0.0](https://semver.org). See the [releases](https://github.com/gomicro/trust/releases) section for the latest version. Until version 1.0.0 the project is considered to be unstable.
+## Primary Use Case
 
-It is always highly recommended to vendor the version you are using.
+Scratch containers do not include a system CA bundle. Trust lets applications
+verify TLS connections using a bundled certificate pool, with the option to
+add trusted certificates from PEM files.
 
-## License
-See [LICENSE.md](./LICENSE.md) for more information.
+## Usage
+
+See the API documentation for examples: [GoDoc](https://pkg.go.dev/github.com/gomicro/trust)
