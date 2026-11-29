@@ -22,12 +22,29 @@ steps:
     cmd: docker run -v $$PWD:/go$${PWD/$$GOPATH} --workdir /go$${PWD/$$GOPATH} gomicro/golinters
 
   update_rootca:
-    help: update the root CA from the latest copy of centos
-    cmds:
-      - echo -en "package trust\n\n" > globalchain.go
-      - echo -en "const globalPemCerts string = \`\n\n" >> globalchain.go
-      - docker run centos /bin/bash -c 'cat /etc/ssl/certs/ca-bundle.crt' >> globalchain.go
-      - echo "\`" >> globalchain.go
+    help: update the root CA from the latest Alpine image
+    cmd: |
+      set -e
+      bundle=$(mktemp ./.ca-bundle.XXXXXX)
+      trap 'rm -f "$bundle"' EXIT
+
+      docker run --quiet --rm --pull=always alpine:latest cat /etc/ssl/certs/ca-certificates.crt > "$bundle"
+      awk '
+        /^-----BEGIN CERTIFICATE-----$/ { if (inside) exit 1; inside = 1; next }
+        /^-----END CERTIFICATE-----$/ { if (!inside) exit 1; inside = 0; count++; next }
+        /^[[:space:]]*$/ { if (inside) exit 1; next }
+        { if (!inside || $0 !~ "^[A-Za-z0-9+/=]+$") exit 1 }
+        END { if (inside || count == 0) exit 1 }
+      ' "$bundle"
+      openssl crl2pkcs7 -nocrl -certfile "$bundle" -out /dev/null
+
+      output=$(mktemp ./.globalchain.go.XXXXXX)
+      trap 'rm -f "$bundle" "$output"' EXIT
+      printf 'package trust\n\nconst globalPemCerts string = `\n\n' > "$output"
+      cat "$bundle" >> "$output"
+      printf '\n`\n' >> "$output"
+      chmod 644 "$output"
+      mv -f "$output" globalchain.go
 
   test:
     help: run unit tests
